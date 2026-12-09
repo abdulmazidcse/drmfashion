@@ -80,13 +80,21 @@ export const SECRET_SETTING_KEYS = new Set([
   "ups_account_number",
 ])
 
+/**
+ * Keys where an empty value is a deliberate choice ("don't show this line")
+ * rather than "never set". Empty values are otherwise dropped below, so the
+ * storefront falls back to its default copy — which for these would put back
+ * text the admin had just removed.
+ */
+const EMPTY_IS_MEANINGFUL_PREFIXES = ["footer_newsletter_"]
+
 /** Settings as the storefront should see them, with public defaults applied. */
 export async function getPublicSettings(): Promise<Settings> {
   const settings = await getSettings()
   const merged: Settings = { ...PUBLIC_SETTING_DEFAULTS }
   for (const [key, value] of Object.entries(settings)) {
     if (SECRET_SETTING_KEYS.has(key)) continue
-    if (value !== "") merged[key] = value
+    if (value !== "" || EMPTY_IS_MEANINGFUL_PREFIXES.some((p) => key.startsWith(p))) merged[key] = value
   }
   return merged
 }
