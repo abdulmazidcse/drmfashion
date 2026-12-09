@@ -27,6 +27,7 @@ export default function FooterNewsletterCard() {
     footerNewsletterNote,
     setFooterNewsletterNote,
     promoPopupCode,
+    promoPopupEnabled,
     fieldLabel,
     helpText,
   } = useSettingsForm()
@@ -93,8 +94,10 @@ export default function FooterNewsletterCard() {
             placeholder="No spam, ever. We never share your details."
           />
           <p className={helpText}>
-            * Any field left empty is simply not shown. After sign-up the visitor gets the Promo Code set above
-            {promoPopupCode ? ` (${promoPopupCode})` : ""} — keep the discount in the heading the same as that code&apos;s.
+            * Any field left empty is simply not shown.{" "}
+            {promoPopupEnabled !== "false" && promoPopupCode
+              ? `After sign-up the visitor gets the Promo Code set above (${promoPopupCode}) — keep the discount in the heading the same as that code's.`
+              : "The Promo Popup is off, so sign-ups get no code — don't promise a discount in the heading."}
           </p>
         </div>
 

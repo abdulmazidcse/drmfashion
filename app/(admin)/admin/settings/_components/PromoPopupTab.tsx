@@ -149,7 +149,7 @@ export default function PromoPopupTab() {
                 placeholder="WELCOME15"
                 className="font-mono uppercase"
               />
-              <p className={helpText}>* Revealed after a visitor submits their email. Leave blank to just say thank you.</p>
+              <p className={helpText}>* Revealed and emailed after a visitor signs up — here or in the footer. Switching this card off, or leaving the code blank, stops it everywhere; sign-ups still get a thank-you.</p>
             </div>
           </div>
 

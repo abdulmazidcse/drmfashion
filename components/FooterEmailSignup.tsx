@@ -70,7 +70,9 @@ export default function FooterEmailSignup({
   // over. It comes from the same `promo_popup_*` settings the drawer uses
   // (Admin → Settings → Promo Popup), so both entry points always offer the
   // same code and it can be changed without a deploy.
-  const promoCode = settings.promo_popup_code?.trim() || "";
+  // Switched off in admin = no offer anywhere; the form then just confirms.
+  const promoCode =
+    settings.promo_popup_enabled === "false" ? "" : settings.promo_popup_code?.trim() || "";
   const successHeading = settings.promo_popup_success_heading || "Here is your code";
   const successText =
     settings.promo_popup_success_text || "Apply it at checkout to claim your discount.";

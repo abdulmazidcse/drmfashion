@@ -12,6 +12,10 @@ import { sendEmail } from "@/lib/email";
  */
 async function sendWelcomeDiscount(email: string, firstName?: string) {
   const [settings, storeName] = await Promise.all([getSettings(), getStoreName()]);
+  // The Promo Popup switch is the on/off for the sign-up offer as a whole, not
+  // just the drawer: the footer form posts here too, and used to keep mailing
+  // the code after the admin had switched the offer off.
+  if (settings.promo_popup_enabled === "false") return;
   const code = settings.promo_popup_code?.trim();
   if (!code) return;
 
