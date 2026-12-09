@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import CollapsibleCard from "./CollapsibleCard"
 import PromoBannerCard from "./PromoBannerCard"
+import FooterNewsletterCard from "./FooterNewsletterCard"
 import { useSettingsForm } from "./SettingsFormContext"
 import { MediaLibraryButton } from "@/components/admin/MediaLibraryPicker"
 
@@ -308,6 +309,9 @@ export default function PromoPopupTab() {
           <p className={helpText}>* Both links are appended to the consent text. Leave a field blank to omit that link.</p>
         </div>
       </CollapsibleCard>
+
+      {/* Footer sign-up card — same code as the drawer above. */}
+      <FooterNewsletterCard />
 
       {/* The image poster. Independent of the drawer above — different copy,
           different dismissal window, and either can run on its own. */}

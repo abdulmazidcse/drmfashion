@@ -249,6 +249,15 @@ function useSettingsFormState() {
   const [promoPopupImageUrl, setPromoPopupImageUrl] = useState("")
   const [promoPopupShowShopFor, setPromoPopupShowShopFor] = useState("true")
   const [promoPopupShopForOptions, setPromoPopupShopForOptions] = useState("Women,Men,Both")
+
+  // Footer newsletter card (components/FooterSignature.tsx). Defaults are the
+  // copy the footer had before it became editable, so an untouched store looks
+  // the same. The code handed out on sign-up still comes from promo_popup_code.
+  const [footerNewsletterEnabled, setFooterNewsletterEnabled] = useState("true")
+  const [footerNewsletterEyebrow, setFooterNewsletterEyebrow] = useState("Stay in the loop")
+  const [footerNewsletterHeading, setFooterNewsletterHeading] = useState("Get 15% off your first order.")
+  const [footerNewsletterText, setFooterNewsletterText] = useState("Early access to drops, restock alerts and fit guides. One email a week, unsubscribe whenever.")
+  const [footerNewsletterNote, setFooterNewsletterNote] = useState("No spam, ever. We never share your details.")
   const [promoPopupTermsUrl, setPromoPopupTermsUrl] = useState("")
   const [promoPopupPrivacyUrl, setPromoPopupPrivacyUrl] = useState("")
   const [promoPopupDelaySeconds, setPromoPopupDelaySeconds] = useState("5")
@@ -810,6 +819,11 @@ function useSettingsFormState() {
           if (res.data.promo_popup_image_url !== undefined) setPromoPopupImageUrl(res.data.promo_popup_image_url)
           if (res.data.promo_popup_show_shop_for !== undefined) setPromoPopupShowShopFor(res.data.promo_popup_show_shop_for)
           if (res.data.promo_popup_shop_for_options !== undefined) setPromoPopupShopForOptions(res.data.promo_popup_shop_for_options)
+          if (res.data.footer_newsletter_enabled !== undefined) setFooterNewsletterEnabled(res.data.footer_newsletter_enabled)
+          if (res.data.footer_newsletter_eyebrow !== undefined) setFooterNewsletterEyebrow(res.data.footer_newsletter_eyebrow)
+          if (res.data.footer_newsletter_heading !== undefined) setFooterNewsletterHeading(res.data.footer_newsletter_heading)
+          if (res.data.footer_newsletter_text !== undefined) setFooterNewsletterText(res.data.footer_newsletter_text)
+          if (res.data.footer_newsletter_note !== undefined) setFooterNewsletterNote(res.data.footer_newsletter_note)
           if (res.data.promo_popup_terms_url !== undefined) setPromoPopupTermsUrl(res.data.promo_popup_terms_url)
           if (res.data.promo_popup_privacy_url !== undefined) setPromoPopupPrivacyUrl(res.data.promo_popup_privacy_url)
           if (res.data.promo_popup_delay_seconds !== undefined) setPromoPopupDelaySeconds(res.data.promo_popup_delay_seconds)
@@ -1208,6 +1222,11 @@ function useSettingsFormState() {
         promo_popup_image_url: promoPopupImageUrl,
         promo_popup_show_shop_for: promoPopupShowShopFor,
         promo_popup_shop_for_options: promoPopupShopForOptions,
+        footer_newsletter_enabled: footerNewsletterEnabled,
+        footer_newsletter_eyebrow: footerNewsletterEyebrow,
+        footer_newsletter_heading: footerNewsletterHeading,
+        footer_newsletter_text: footerNewsletterText,
+        footer_newsletter_note: footerNewsletterNote,
         promo_popup_terms_url: promoPopupTermsUrl,
         promo_popup_privacy_url: promoPopupPrivacyUrl,
         promo_popup_delay_seconds: promoPopupDelaySeconds,
@@ -1403,6 +1422,16 @@ function useSettingsFormState() {
     setPromoPopupShowShopFor,
     promoPopupShopForOptions,
     setPromoPopupShopForOptions,
+    footerNewsletterEnabled,
+    setFooterNewsletterEnabled,
+    footerNewsletterEyebrow,
+    setFooterNewsletterEyebrow,
+    footerNewsletterHeading,
+    setFooterNewsletterHeading,
+    footerNewsletterText,
+    setFooterNewsletterText,
+    footerNewsletterNote,
+    setFooterNewsletterNote,
     promoPopupTermsUrl,
     setPromoPopupTermsUrl,
     promoPopupPrivacyUrl,

@@ -44,6 +44,21 @@ export default function FooterSignature({ categories }: { categories: Category[]
     settings["brand_slogan"]?.trim() ||
     `Tailored apparel for tall frames, from ${storeName}.`;
 
+  // Newsletter card copy — Admin → Settings → Promo Popup → Footer Newsletter.
+  // A key that was never saved falls back to the original copy; one saved
+  // empty hides that line, so the admin can drop the note or the eyebrow.
+  const nl = (key: string, fallback: string) => (settings[key] ?? fallback).trim();
+  const newsletter = {
+    show: settings["footer_newsletter_enabled"] !== "false",
+    eyebrow: nl("footer_newsletter_eyebrow", "Stay in the loop"),
+    heading: nl("footer_newsletter_heading", "Get 15% off your first order."),
+    text: nl(
+      "footer_newsletter_text",
+      "Early access to drops, restock alerts and fit guides. One email a week, unsubscribe whenever."
+    ),
+    note: nl("footer_newsletter_note", "No spam, ever. We never share your details."),
+  };
+
   // As data so the four columns stay one map rather than four near-identical
   // blocks. "Shop" is the only one that depends on the database.
   const columns = [
@@ -86,31 +101,36 @@ export default function FooterSignature({ categories }: { categories: Category[]
   return (
     <>
       {/* ── Newsletter card ── */}
-      <section className="bg-sig-cream pb-[70px] pt-2">
-        <div className="sig-wrap">
-          <div className="grid items-center gap-11 rounded-[26px] border border-sig-line bg-sig-card p-7 shadow-sig sm:p-14 lg:grid-cols-2 lg:rounded-sig-lg">
-            <div>
-              <span className="text-xs font-extrabold uppercase tracking-[0.16em] text-sig-copper-600">
-                Stay in the loop
-              </span>
-              <h2 className="my-3 text-[28px] font-extrabold leading-[1.12] tracking-[-0.03em] text-sig-ink sm:text-[34px]">
-                Get 15% off your first order.
-              </h2>
-              <p className="text-[15px] leading-[1.7] text-sig-soft">
-                Early access to drops, restock alerts and fit guides. One email a week,
-                unsubscribe whenever.
-              </p>
-            </div>
+      {newsletter.show && (
+        <section className="bg-sig-cream pb-[70px] pt-2">
+          <div className="sig-wrap">
+            <div className="grid items-center gap-11 rounded-[26px] border border-sig-line bg-sig-card p-7 shadow-sig sm:p-14 lg:grid-cols-2 lg:rounded-sig-lg">
+              <div>
+                {newsletter.eyebrow && (
+                  <span className="text-xs font-extrabold uppercase tracking-[0.16em] text-sig-copper-600">
+                    {newsletter.eyebrow}
+                  </span>
+                )}
+                {newsletter.heading && (
+                  <h2 className="my-3 text-[28px] font-extrabold leading-[1.12] tracking-[-0.03em] text-sig-ink sm:text-[34px]">
+                    {newsletter.heading}
+                  </h2>
+                )}
+                {newsletter.text && (
+                  <p className="text-[15px] leading-[1.7] text-sig-soft">{newsletter.text}</p>
+                )}
+              </div>
 
-            <div>
-              <FooterEmailSignup variant="signature" />
-              <small className="mt-3.5 block text-[12.5px] text-sig-soft/80">
-                No spam, ever. We never share your details.
-              </small>
+              <div>
+                <FooterEmailSignup variant="signature" />
+                {newsletter.note && (
+                  <small className="mt-3.5 block text-[12.5px] text-sig-soft/80">{newsletter.note}</small>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ── Link slab ── */}
       <footer className="relative z-10 border-t border-sig-line bg-sig-card pb-6 pt-14">
