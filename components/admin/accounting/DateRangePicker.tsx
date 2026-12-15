@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-export type Preset = "today" | "7d" | "30d" | "thisMonth" | "lastMonth" | "thisYear" | "custom"
+export type Preset = "today" | "3d" | "7d" | "30d" | "thisMonth" | "lastMonth" | "thisYear" | "custom"
 export type DateRange = { from: string; to: string }
 
 const PRESETS: { value: Preset; label: string }[] = [
@@ -31,6 +31,9 @@ export function presetRange(preset: Preset): DateRange {
   switch (preset) {
     case "today":
       return { from: ymd(today), to: ymd(today) }
+    case "3d":
+      start.setDate(today.getDate() - 2)
+      return { from: ymd(start), to: ymd(today) }
     case "7d":
       start.setDate(today.getDate() - 6)
       return { from: ymd(start), to: ymd(today) }

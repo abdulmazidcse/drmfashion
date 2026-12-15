@@ -145,15 +145,17 @@ export function isDeliveryStatus(value: unknown): value is DeliveryStatus {
 
 /**
  * Timestamps to write alongside a status change. Existing stamps are kept —
- * re-marking an order SHIPPED must not move the original dispatch date.
+ * re-marking an order SHIPPED must not move the original dispatch date. The
+ * exception is an order that was moved back out of DELIVERED: delivering it
+ * again records the new date, since the earlier one was not the real delivery.
  */
 export function deliveryStatusDates(
   status: string | undefined,
-  existing: { shippedAt: Date | null; deliveredAt: Date | null },
+  existing: { status: string; shippedAt: Date | null; deliveredAt: Date | null },
   now: Date = new Date()
 ): { shippedAt?: Date; deliveredAt?: Date } {
   const data: { shippedAt?: Date; deliveredAt?: Date } = {}
   if (status === "SHIPPED" && !existing.shippedAt) data.shippedAt = now
-  if (status === "DELIVERED" && !existing.deliveredAt) data.deliveredAt = now
+  if (status === "DELIVERED" && (existing.status !== "DELIVERED" || !existing.deliveredAt)) data.deliveredAt = now
   return data
 }

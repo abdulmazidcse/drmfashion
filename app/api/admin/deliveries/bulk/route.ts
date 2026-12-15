@@ -38,7 +38,7 @@ export async function PATCH(req: NextRequest) {
     const targetStatus = status as "SHIPPED" | "DELIVERED"
     const orders = await prisma.order.findMany({
       where: { id: { in: ids as string[] }, status: { notIn: ["CANCELLED", targetStatus] } },
-      select: { id: true, shippedAt: true, deliveredAt: true },
+      select: { id: true, status: true, shippedAt: true, deliveredAt: true },
     })
 
     if (orders.length > 0) {

@@ -12,7 +12,7 @@ import {
   Zap,
   Loader2,
 } from "lucide-react"
-import { useCurrency } from "@/providers/CurrencyProvider"
+import TakaAmount from "@/components/admin/TakaAmount"
 import api from "@/lib/axios"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -20,7 +20,6 @@ import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 
 export default function AnalyticsPage() {
-  const { formatBasePrice } = useCurrency()
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [data, setData] = useState<any>(null)
@@ -101,7 +100,7 @@ export default function AnalyticsPage() {
             </div>
             <div>
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">Average Order Value</p>
-              <h4 className="text-2xl font-semibold text-foreground mt-1 font-mono">{formatBasePrice(metrics.averageOrderValue)}</h4>
+              <h4 className="text-2xl font-semibold text-foreground mt-1 font-mono"><TakaAmount value={metrics.averageOrderValue} /></h4>
             </div>
           </CardContent>
         </Card>
@@ -114,7 +113,7 @@ export default function AnalyticsPage() {
             </div>
             <div>
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest">Customer LTV</p>
-              <h4 className="text-2xl font-semibold text-foreground mt-1 font-mono">{formatBasePrice(metrics.customerLifetimeValue)}</h4>
+              <h4 className="text-2xl font-semibold text-foreground mt-1 font-mono"><TakaAmount value={metrics.customerLifetimeValue} /></h4>
             </div>
           </CardContent>
         </Card>
@@ -210,7 +209,7 @@ export default function AnalyticsPage() {
                     </div>
                   </div>
                   <span className="text-sm font-semibold text-foreground font-mono">
-                    {formatBasePrice(brand.sales)}
+                    <TakaAmount value={brand.sales} />
                   </span>
                 </div>
               ))}

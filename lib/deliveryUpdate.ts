@@ -22,7 +22,7 @@ export async function resolveTrackingUrl(
 /** `status` plus whichever of `shippedAt` / `deliveredAt` this transition sets. */
 export function deliveryStatusData<S extends string>(
   status: S,
-  existing: { shippedAt: Date | null; deliveredAt: Date | null }
+  existing: { status: string; shippedAt: Date | null; deliveredAt: Date | null }
 ): { status: S; shippedAt?: Date; deliveredAt?: Date } {
   return { status, ...deliveryStatusDates(status, existing) }
 }

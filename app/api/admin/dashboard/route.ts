@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAdminPayload } from "@/lib/auth";
+import { getOrderStats } from "@/lib/orderStats";
 
 export const dynamic = "force-dynamic";
 
@@ -144,9 +145,10 @@ export async function GET(req: NextRequest) {
     const monthly = range === "year";
     const chartStart = range === "today" ? bdDayStart(now) - 6 * DAY_MS : start;
 
-    const [current, previous, chartRows, periodItems, recentOrders] = await Promise.all([
+    const [current, previous, pipeline, chartRows, periodItems, recentOrders] = await Promise.all([
       periodMetrics(start, end),
       periodMetrics(prevStart, prevEnd),
+      getOrderStats(prisma, new Date(start), new Date(end)),
 
       prisma.order.findMany({
         where: {
@@ -258,6 +260,7 @@ export async function GET(req: NextRequest) {
       period: { start: new Date(start).toISOString(), end: new Date(end).toISOString() },
       current,
       previous,
+      pipeline,
       chart: { monthly, points: buckets.map(({ key: _key, ...rest }) => rest) },
       categorySales,
       topProducts,
