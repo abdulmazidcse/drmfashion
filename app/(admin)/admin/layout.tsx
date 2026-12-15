@@ -12,15 +12,23 @@ type Props = {
 }
 
 function AdminLayoutInner({ children }: Props) {
-  const { collapsed } = useAdminSidebar()
+  const { collapsed, mobileOpen, closeMobile } = useAdminSidebar()
 
   return (
     <div className="admin min-h-screen bg-zinc-100 text-foreground overflow-x-hidden">
       <AdminSidebar />
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Close menu"
+          onClick={closeMobile}
+          className="fixed inset-0 z-30 bg-black/40 lg:hidden no-print"
+        />
+      )}
 
-      <div className={`${collapsed ? "ml-20" : "ml-72"} min-w-0 overflow-x-hidden transition-[margin] duration-200`}>
+      <div className={`${collapsed ? "lg:ml-20" : "lg:ml-72"} min-w-0 overflow-x-hidden transition-[margin] duration-200`}>
         <AdminHeader />
-        <main className="p-6 overflow-x-hidden">
+        <main className="p-3 md:p-6 overflow-x-hidden">
           {children}
         </main>
       </div>

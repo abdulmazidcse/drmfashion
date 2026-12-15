@@ -150,7 +150,7 @@ const navGroups: NavGroup[] = [
 
 export default function AdminSidebar() {
   const pathname = usePathname()
-  const { collapsed } = useAdminSidebar()
+  const { collapsed, mobileOpen, closeMobile } = useAdminSidebar()
   const { settings } = useSettings()
   const { can, loading: accessLoading } = useAdminAccess()
 
@@ -196,7 +196,7 @@ export default function AdminSidebar() {
 
   return (
     <aside
-      className={`admin-sidebar ${collapsed ? "w-20" : "w-72"} h-screen fixed left-0 top-0 z-20 bg-[#131A2E] border-r border-black/20 text-[#AEB4C6] flex flex-col no-print transition-[width] duration-200 ease-out`}
+      className={`admin-sidebar ${collapsed ? "w-20" : "w-72"} h-screen fixed left-0 top-0 z-40 lg:z-20 ${mobileOpen ? "" : "max-lg:invisible max-lg:-translate-x-full"} bg-[#131A2E] border-r border-black/20 text-[#AEB4C6] flex flex-col no-print transition-[width,translate,visibility] duration-200 ease-out`}
     >
       {/* BRAND SECTION — the wide logo needs horizontal room, so the collapsed
           rail falls back to the square favicon instead of squashing it. */}
@@ -224,7 +224,12 @@ export default function AdminSidebar() {
       </div>
 
       {/* NAVIGATION LINKS */}
-      <nav className="flex-1 py-3 space-y-5 overflow-y-auto overflow-x-hidden sidebar-scroll">
+      <nav
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("a")) closeMobile()
+        }}
+        className="flex-1 py-3 space-y-5 overflow-y-auto overflow-x-hidden sidebar-scroll"
+      >
         {visibleGroups.map((group) => {
           const isOpen = collapsed || openGroups[group.title]
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { ResponsiveContainer, ComposedChart, Line, Bar, CartesianGrid, XAxis, YAxis, Tooltip, Legend } from "recharts"
+import { formatTakaShort } from "@/lib/takaFormat"
 
 type Point = { label: string; sales: number; delivered: number; orders: number }
 
@@ -19,7 +20,6 @@ export default function RevenueChart({
   data: Point[]
   formatMoney: (value: number) => string
 }) {
-  const compact = (v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : String(v))
   return (
     <ResponsiveContainer width="100%" height={280} debounce={100}>
       <ComposedChart data={data} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
@@ -37,8 +37,8 @@ export default function RevenueChart({
           axisLine={false}
           tickLine={false}
           tick={{ fill: "#a1a1aa", fontSize: 10 }}
-          tickFormatter={compact}
-          width={44}
+          tickFormatter={formatTakaShort}
+          width={62}
         />
         <YAxis
           yAxisId="orders"

@@ -16,7 +16,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import api from "@/lib/axios"
-import { useCurrency } from "@/providers/CurrencyProvider"
+import TakaAmount, { useFormatTakaFull } from "@/components/admin/TakaAmount"
 import dynamic from "next/dynamic"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -30,6 +30,9 @@ import {
   TableCell,
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import type { OrderStats } from "@/lib/orderStats"
+import OrderPipelineCard from "@/components/admin/dashboard/OrderPipelineCard"
+import ProductInfoCard from "@/components/admin/dashboard/ProductInfoCard"
 
 // recharts is ~300 KB and sits below the stat cards, so it is fetched after the
 // page paints rather than being bundled into the dashboard entry. `ssr: false`
@@ -75,6 +78,7 @@ type DashboardData = {
   range: Range
   current: Metrics
   previous: Metrics
+  pipeline: OrderStats
   chart: { monthly: boolean; points: { label: string; sales: number; delivered: number; orders: number }[] }
   categorySales: { name: string; value: number }[]
   topProducts: { id: string; title: string; thumbnail: string; slug: string; qty: number; sales: number }[]
@@ -137,7 +141,7 @@ function StatCard({
   compare,
 }: {
   title: string
-  value: string
+  value: React.ReactNode
   sub?: string
   icon: React.ElementType
   changeValue: number | null
@@ -170,7 +174,7 @@ const STATUS_STYLE: Record<string, string> = {
 }
 
 export default function AdminDashboardPage() {
-  const { formatBasePrice } = useCurrency()
+  const formatFull = useFormatTakaFull()
   const [range, setRange] = useState<Range>("30d")
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -256,7 +260,7 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         <StatCard
           title="Sales (orders placed)"
-          value={formatBasePrice(cur.sales)}
+          value={<TakaAmount value={cur.sales} />}
           sub="Cancelled orders not counted"
           icon={ShoppingBag}
           changeValue={change(cur.sales, prev.sales)}
@@ -264,7 +268,7 @@ export default function AdminDashboardPage() {
         />
         <StatCard
           title="Delivered sales"
-          value={formatBasePrice(cur.deliveredSales)}
+          value={<TakaAmount value={cur.deliveredSales} />}
           sub={`${cur.deliveredOrders} orders delivered in this period`}
           icon={Wallet}
           changeValue={change(cur.deliveredSales, prev.deliveredSales)}
@@ -280,7 +284,7 @@ export default function AdminDashboardPage() {
         />
         <StatCard
           title="Average order value"
-          value={formatBasePrice(cur.aov)}
+          value={<TakaAmount value={cur.aov} />}
           icon={PackageCheck}
           changeValue={change(cur.aov, prev.aov)}
           compare={option.compare}
@@ -304,6 +308,12 @@ export default function AdminDashboardPage() {
         />
       </div>
 
+      {/* ORDER PIPELINE + PRODUCT INFO */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+        <OrderPipelineCard stats={data.pipeline} />
+        <ProductInfoCard />
+      </div>
+
       {/* CHART + CATEGORY SPLIT */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="p-6 lg:col-span-2">
@@ -316,7 +326,7 @@ export default function AdminDashboardPage() {
               </p>
             </div>
           </div>
-          <RevenueChart data={data.chart.points} formatMoney={formatBasePrice} />
+          <RevenueChart data={data.chart.points} formatMoney={formatFull} />
         </Card>
 
         <Card className="p-6 flex flex-col">
@@ -328,13 +338,13 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <>
-              <CategoryPie data={pieData} formatValue={formatBasePrice} />
+              <CategoryPie data={pieData} formatValue={formatFull} />
               <div className="space-y-2 mt-2">
                 {pieData.map((c) => (
                   <div key={c.name} className="flex items-center gap-2 text-sm">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
                     <span className="truncate">{c.name}</span>
-                    <span className="ml-auto text-muted-foreground tabular-nums">{formatBasePrice(c.value)}</span>
+                    <span className="ml-auto text-muted-foreground tabular-nums"><TakaAmount value={c.value} /></span>
                     <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">
                       {categoryTotal > 0 ? ((c.value / categoryTotal) * 100).toFixed(0) : 0}%
                     </span>
@@ -373,7 +383,7 @@ export default function AdminDashboardPage() {
                   <p className="text-sm font-medium truncate flex-1 min-w-0">{p.title}</p>
                   <div className="text-right shrink-0">
                     <p className="text-sm font-semibold tabular-nums">{p.qty} sold</p>
-                    <p className="text-xs text-muted-foreground tabular-nums">{formatBasePrice(p.sales)}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums"><TakaAmount value={p.sales} inLink /></p>
                   </div>
                 </Link>
               ))}
@@ -425,7 +435,7 @@ export default function AdminDashboardPage() {
                         })}
                       </TableCell>
                       <TableCell className="text-sm font-medium text-right tabular-nums whitespace-nowrap">
-                        {formatBasePrice(o.totalAmount)}
+                        <TakaAmount value={o.totalAmount} />
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className={cn("text-[10px]", STATUS_STYLE[o.status])}>

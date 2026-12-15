@@ -39,6 +39,7 @@ import {
   TableCell,
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
+import OrderStatsCards from "@/components/admin/orders/OrderStatsCards"
 
 type Product = {
   id: string
@@ -156,6 +157,8 @@ export default function AdminOrdersPage() {
   // Mutating loading state
   const [updatingId, setUpdatingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  // Bumped after an order changes so the statistics cards reload.
+  const [statsRefreshKey, setStatsRefreshKey] = useState(0)
 
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
@@ -252,6 +255,7 @@ export default function AdminOrdersPage() {
     try {
       setUpdatingId(orderId)
       await api.patch(`/admin/orders/${orderId}`, payload)
+      setStatsRefreshKey((n) => n + 1)
       // Refresh list
       const res = await api.get("/admin/orders")
       const updatedOrders = Array.isArray(res.data.data) ? res.data.data : Array.isArray(res.data) ? res.data : []
@@ -269,6 +273,7 @@ export default function AdminOrdersPage() {
     try {
       setDeletingId(orderId)
       await api.delete(`/admin/orders/${orderId}`)
+      setStatsRefreshKey((n) => n + 1)
       setSelectedOrder(null)
       fetchOrders()
     } catch (error) {
@@ -672,6 +677,8 @@ export default function AdminOrdersPage() {
           </Button>
         </div>
 
+        <OrderStatsCards refreshKey={statsRefreshKey} />
+
         {/* SEARCH AND FILTERS BAR */}
         <Card className="p-4.5">
           <div className="flex flex-col md:flex-row gap-3">
@@ -688,13 +695,13 @@ export default function AdminOrdersPage() {
             </div>
 
             {/* Filter selectors */}
-            <div className="flex gap-2 shrink-0">
-              <div className="flex items-center gap-1.5 rounded-md border border-input bg-transparent px-3 shadow-xs">
-                <Filter className="w-3.5 h-3.5 text-muted-foreground" />
+            <div className="flex gap-2 md:shrink-0">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-input bg-transparent px-2 sm:px-3 shadow-xs">
+                <Filter className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="bg-transparent text-xs font-medium text-foreground focus:outline-none appearance-none cursor-pointer pr-1"
+                  className="w-full min-w-0 bg-transparent text-xs font-medium text-foreground focus:outline-none appearance-none cursor-pointer pr-1"
                 >
                   <option value="ALL">ALL PIPELINE</option>
                   <option value="PENDING">PENDING</option>
@@ -705,12 +712,12 @@ export default function AdminOrdersPage() {
                 </select>
               </div>
 
-              <div className="flex items-center gap-1.5 rounded-md border border-input bg-transparent px-3 shadow-xs">
-                <CreditCard className="w-3.5 h-3.5 text-muted-foreground" />
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-input bg-transparent px-2 sm:px-3 shadow-xs">
+                <CreditCard className="w-3.5 h-3.5 shrink-0 text-muted-foreground" />
                 <select
                   value={paymentFilter}
                   onChange={(e) => setPaymentFilter(e.target.value)}
-                  className="bg-transparent text-xs font-medium text-foreground focus:outline-none appearance-none cursor-pointer pr-1"
+                  className="w-full min-w-0 bg-transparent text-xs font-medium text-foreground focus:outline-none appearance-none cursor-pointer pr-1"
                 >
                   <option value="ALL">ALL PAYMENT</option>
                   <option value="PENDING">PENDING</option>
