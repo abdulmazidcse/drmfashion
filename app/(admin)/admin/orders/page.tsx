@@ -677,7 +677,11 @@ export default function AdminOrdersPage() {
           </Button>
         </div>
 
-        <OrderStatsCards refreshKey={statsRefreshKey} />
+        <OrderStatsCards
+          refreshKey={statsRefreshKey}
+          activeStatus={statusFilter}
+          onSelectStatus={setStatusFilter}
+        />
 
         {/* SEARCH AND FILTERS BAR */}
         <Card className="p-4.5">
