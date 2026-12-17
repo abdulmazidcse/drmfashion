@@ -13,17 +13,19 @@ const round2 = (n: number) => Math.round(n * 100) / 100
  * DELIVERED means delivered in the window, whenever the order was placed. The
  * total and every other status cover orders placed in the window, by the status
  * they have now, so the statuses do not add up to the total.
+ *
+ * With no window (`null`) every order counts, so the statuses do add up.
  */
 export async function getOrderStats(
   db: Pick<Prisma.TransactionClient, "order">,
-  from: Date,
-  to: Date
+  from: Date | null,
+  to: Date | null
 ): Promise<OrderStats> {
-  const window = { gte: from, lt: to }
+  const window = from && to ? { gte: from, lt: to } : null
   const [placed, delivered] = await Promise.all([
     db.order.groupBy({
       by: ["status"],
-      where: { createdAt: window },
+      where: window ? { createdAt: window } : {},
       _count: { _all: true },
       _sum: { totalAmount: true },
     }),
@@ -32,7 +34,7 @@ export async function getOrderStats(
         status: "DELIVERED",
         // Counter sales are created already delivered, with no delivery date.
         // Same fallback as the dashboard's delivered sales.
-        OR: [{ deliveredAt: window }, { deliveredAt: null, createdAt: window }],
+        ...(window && { OR: [{ deliveredAt: window }, { deliveredAt: null, createdAt: window }] }),
       },
       _count: { _all: true },
       _sum: { totalAmount: true },

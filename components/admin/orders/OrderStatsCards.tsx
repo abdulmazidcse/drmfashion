@@ -1,23 +1,25 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Banknote, ChevronDown, RotateCcw, ShoppingBag, type LucideIcon } from "lucide-react"
+import { Banknote, ChevronDown, RotateCcw, ShoppingBag } from "lucide-react"
 import api from "@/lib/axios"
 import type { OrderStat, OrderStats } from "@/lib/orderStats"
 import { cn } from "@/lib/utils"
 import { presetRange, rangeValid, type DateRange } from "@/components/admin/accounting/DateRangePicker"
-import { percent, ProgressRow } from "@/components/admin/dashboard/CardParts"
+import { percent } from "@/components/admin/dashboard/CardParts"
 import { ORDER_STAGES, stagesTotal } from "@/components/admin/orderStages"
 import TakaAmount from "@/components/admin/TakaAmount"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 
-type Period = "today" | "3d" | "7d" | "thisMonth" | "custom"
+type Period = "all" | "today" | "3d" | "7d" | "thisMonth" | "custom"
 
-/** `prefix` goes in front of both card titles: "Today Orders", "7 Days Orders"… */
+/** `prefix` goes in front of each table title: "All Orders", "Today Order Amount"… */
 const PERIODS: { value: Period; label: string; prefix: string }[] = [
+  { value: "all", label: "All", prefix: "All" },
   { value: "today", label: "Today", prefix: "Today" },
   { value: "3d", label: "3 Days", prefix: "3 Days" },
   { value: "7d", label: "7 Days", prefix: "7 Days" },
@@ -25,10 +27,11 @@ const PERIODS: { value: Period; label: string; prefix: string }[] = [
   { value: "custom", label: "Custom Range", prefix: "" },
 ]
 
-const CARDS: { kind: "count" | "amount"; title: string; icon: LucideIcon; tile: string }[] = [
-  { kind: "count", title: "Orders", icon: ShoppingBag, tile: "bg-sky-100 text-sky-700" },
-  { kind: "amount", title: "Order Amount", icon: Banknote, tile: "bg-emerald-100 text-emerald-700" },
-]
+type Kind = "count" | "amount"
+
+const KIND_LABEL: Record<Kind, string> = { count: "Orders", amount: "Order Amount" }
+
+export type PipelineFilter = keyof OrderStats["byStatus"] | "ALL"
 
 /** Local midnight of `from` up to local midnight after `to`, as exact instants. */
 function toInstants(range: DateRange) {
@@ -39,14 +42,28 @@ function toInstants(range: DateRange) {
 
 /**
  * Order count and value per pipeline stage for the chosen period (see
- * `getOrderStats` for what each figure covers). Independent of the list's own search and filters. Change
+ * `getOrderStats` for what each figure covers), as one table. The head holds
+ * the totals and opens or closes the stage rows. Clicking a stage row filters
+ * the list to that stage, and clicking it again clears the filter; the figures
+ * themselves stay independent of the list's search and filters. Change
  * `refreshKey` to reload after an order is edited.
  */
-export default function OrderStatsCards({ refreshKey }: { refreshKey: number }) {
-  const [period, setPeriod] = useState<Period>("today")
+export default function OrderStatsCards({
+  refreshKey,
+  activeStatus,
+  onSelectStatus,
+}: {
+  refreshKey: number
+  /** The list's current pipeline filter; its row is highlighted. */
+  activeStatus: string
+  /** Called with the clicked stage, or "ALL" when the selected stage is clicked again. */
+  onSelectStatus: (status: PipelineFilter) => void
+}) {
+  const [period, setPeriod] = useState<Period>("all")
   const [custom, setCustom] = useState<DateRange>({ from: "", to: "" })
   const [retry, setRetry] = useState(0)
-  const [expanded, setExpanded] = useState({ count: false, amount: false })
+  // "both" is the single table on wider screens; "count" and "amount" are the two tables on phones.
+  const [open, setOpen] = useState({ both: false, count: false, amount: false })
   // Tagged with the period it belongs to, so figures never show under another period's title.
   const [result, setResult] = useState<{ key: string; stats: OrderStats | null } | null>(null)
 
@@ -61,11 +78,12 @@ export default function OrderStatsCards({ refreshKey }: { refreshKey: number }) 
     const timer = setTimeout(async () => {
       try {
         // Presets resolve here, not on selection, so a tab left open overnight moves to the new day.
-        const range = period === "custom" ? { from: custom.from, to: custom.to } : presetRange(period)
-        const res = await api.get<OrderStats>("/admin/orders/stats", {
-          params: toInstants(range),
-          signal: controller.signal,
-        })
+        // "All" sends no range: every order, of any date.
+        const params =
+          period === "all"
+            ? {}
+            : toInstants(period === "custom" ? { from: custom.from, to: custom.to } : presetRange(period))
+        const res = await api.get<OrderStats>("/admin/orders/stats", { params, signal: controller.signal })
         setResult({ key, stats: res.data })
       } catch (error) {
         if (controller.signal.aborted) return
@@ -85,19 +103,19 @@ export default function OrderStatsCards({ refreshKey }: { refreshKey: number }) 
   const prefix = PERIODS.find((p) => p.value === period)!.prefix
 
   function choosePeriod(next: Period) {
-    // Start the custom range from whatever was on screen.
-    if (next === "custom" && period !== "custom") setCustom(presetRange(period))
+    // Start the custom range from whatever was on screen ("All" has no range: start from this month).
+    if (next === "custom" && period !== "custom") setCustom(presetRange(period === "all" ? "thisMonth" : period))
     setPeriod(next)
   }
 
-  function renderValue(stat: OrderStat | undefined, kind: "count" | "amount", skeletonClass: string, onClick?: () => void) {
-    if (!stat) return failed || !ready ? "—" : <Skeleton className={cn("my-0.5", skeletonClass)} />
+  function renderValue(stat: OrderStat | undefined, kind: Kind, skeletonClass: string) {
+    if (!stat) return failed || !ready ? "—" : <Skeleton className={cn("my-0.5 ml-auto", skeletonClass)} />
     if (kind === "count") return stat.count.toLocaleString("en-IN")
-    return <TakaAmount value={stat.amount} onClick={onClick} />
+    return <TakaAmount value={stat.amount} />
   }
 
   return (
-    <section aria-label="Order statistics" className="@container space-y-3">
+    <section aria-label="Order statistics" className="w-full space-y-3 lg:w-3/5">
       <div className="flex flex-wrap gap-1.5">
         {PERIODS.map((p) => (
           <Button
@@ -151,64 +169,154 @@ export default function OrderStatsCards({ refreshKey }: { refreshKey: number }) 
         </div>
       )}
 
-      <div className="grid items-start gap-4 @2xl:grid-cols-2">
-        {CARDS.map(({ kind, title, icon: CardIcon, tile }) => {
-          const open = expanded[kind]
-          const toggle = () => setExpanded((prev) => ({ ...prev, [kind]: !prev[kind] }))
-          return (
-            <Card key={kind} className="min-w-0 gap-0 overflow-hidden p-0">
-              {/* Same padding, gap and tile size as the stage rows, so icons, labels and values line up. */}
-              <div className="relative flex items-center gap-3 px-4 py-4 text-foreground transition-colors hover:bg-muted/50">
-                <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", tile)}>
-                  <CardIcon className="size-5" aria-hidden />
-                </span>
-                {/* `after` stretches the click area over the whole header. */}
-                <button
-                  type="button"
-                  aria-expanded={open}
-                  aria-controls={`order-stats-${kind}`}
-                  onClick={toggle}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 text-left text-base font-semibold after:absolute after:inset-0"
-                >
-                  {[prefix, title].filter(Boolean).join(" ")}
-                  <ChevronDown
-                    className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
-                    aria-hidden
-                  />
-                </button>
-                {/* The amount sits above that area so it keeps its tooltip; clicking it toggles too. */}
-                <div
+      {/* Phones get one table per figure, so each fits the screen; wider screens get both in one. */}
+      {(
+        [
+          { id: "both", kinds: ["count", "amount"], className: "hidden sm:block" },
+          { id: "count", kinds: ["count"], className: "sm:hidden" },
+          { id: "amount", kinds: ["amount"], className: "sm:hidden" },
+        ] as const
+      ).map(({ id, kinds, className }) => (
+        <PipelineTable
+          key={id}
+          id={id}
+          className={className}
+          kinds={kinds}
+          title={[prefix, KIND_LABEL[kinds.length === 1 ? kinds[0] : "count"]].filter(Boolean).join(" ")}
+          stats={stats}
+          renderValue={renderValue}
+          open={open[id]}
+          onToggle={() => setOpen((o) => ({ ...o, [id]: !o[id] }))}
+          activeStatus={activeStatus}
+          onSelectStatus={onSelectStatus}
+        />
+      ))}
+      {period !== "all" && (
+        <p className="text-[11px] text-muted-foreground">
+          Delivered: orders marked delivered in this period, whenever they were placed. Everything else: orders placed
+          in this period, by current status.
+        </p>
+      )}
+    </section>
+  )
+}
+
+/**
+ * One collapsible pipeline table. The head carries the totals and opens or
+ * closes the stage rows; a stage row filters the list. With one kind, the
+ * percentage under each stage is that figure's share; with both, the order share.
+ */
+function PipelineTable({
+  id,
+  className,
+  kinds,
+  title,
+  stats,
+  renderValue,
+  open,
+  onToggle,
+  activeStatus,
+  onSelectStatus,
+}: {
+  id: string
+  className?: string
+  kinds: readonly Kind[]
+  title: string
+  stats: OrderStats | null
+  renderValue: (stat: OrderStat | undefined, kind: Kind, skeletonClass: string) => React.ReactNode
+  open: boolean
+  onToggle: () => void
+  activeStatus: string
+  onSelectStatus: (status: PipelineFilter) => void
+}) {
+  const shareKind = kinds[0]
+  const bodyId = `order-stats-${id}`
+  return (
+    <Card className={cn("min-w-0 gap-0 overflow-hidden p-0", className)}>
+      <Table>
+        <TableHeader>
+          <TableRow onClick={onToggle} className="cursor-pointer bg-muted/50 hover:bg-muted">
+            <TableHead className="h-auto py-3 pl-4">
+              {/* Keyboard users toggle through this button; its click bubbles to the row. */}
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={bodyId}
+                className="flex cursor-pointer items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              >
+                <span
                   className={cn(
-                    "shrink-0 whitespace-nowrap text-2xl font-bold leading-8 tabular-nums",
-                    kind === "amount" && "relative z-10"
+                    "flex size-9 shrink-0 items-center justify-center rounded-lg",
+                    kinds.length === 1 && kinds[0] === "amount" ? "bg-emerald-100 text-emerald-700" : "bg-sky-100 text-sky-700"
                   )}
                 >
-                  {renderValue(stats?.total, kind, "h-7 w-20", toggle)}
+                  {kinds.length === 1 && kinds[0] === "amount" ? (
+                    <Banknote className="size-5" aria-hidden />
+                  ) : (
+                    <ShoppingBag className="size-5" aria-hidden />
+                  )}
+                </span>
+                <span className="text-base font-semibold text-foreground">{title}</span>
+                <ChevronDown
+                  className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")}
+                  aria-hidden
+                />
+              </button>
+            </TableHead>
+            {kinds.map((kind, i) => (
+              <TableHead key={kind} className={cn("h-auto py-3 text-right", i === kinds.length - 1 && "pr-4")}>
+                {kinds.length > 1 && <div className="text-[11px] font-medium text-muted-foreground">{KIND_LABEL[kind]}</div>}
+                <div className="text-xl font-bold tabular-nums text-foreground">
+                  {renderValue(stats?.total, kind, kind === "count" ? "h-6 w-12" : "h-6 w-20")}
                 </div>
-              </div>
-              <ul id={`order-stats-${kind}`} hidden={!open} className="divide-y divide-border border-t border-border px-4 py-1">
-                {ORDER_STAGES.map(({ status, label, icon: StageIcon, color }) => (
-                  <li key={status} className="flex items-center gap-3 py-3">
-                    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg text-white", color)}>
+              </TableHead>
+            ))}
+          </TableRow>
+        </TableHeader>
+        <TableBody id={bodyId} hidden={!open}>
+          {ORDER_STAGES.map(({ status, label, icon: StageIcon, color }) => {
+            const stat = stats?.byStatus[status]
+            const selected = activeStatus === status
+            const share = stats ? percent(stats.byStatus[status][shareKind], stagesTotal(stats, shareKind)) : null
+            return (
+              <TableRow
+                key={status}
+                data-state={selected ? "selected" : undefined}
+                onClick={() => onSelectStatus(selected ? "ALL" : status)}
+                className={cn("cursor-pointer", selected && "bg-primary/5 hover:bg-primary/10")}
+              >
+                <TableCell className={cn("pl-4", selected && "shadow-[inset_3px_0_0_var(--color-primary)]")}>
+                  {/* Keyboard users reach the row through this button; its click bubbles to the row. */}
+                  <button
+                    type="button"
+                    aria-pressed={selected}
+                    title={selected ? "Show all orders" : `Show ${label.toLowerCase()} orders`}
+                    className="flex cursor-pointer items-center gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+                  >
+                    <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg text-white", color)}>
                       <StageIcon className="size-4" aria-hidden />
                     </span>
-                    <ProgressRow
-                      label={label}
-                      value={renderValue(stats?.byStatus[status], kind, "h-4 w-10")}
-                      share={stats ? percent(stats.byStatus[status][kind], stagesTotal(stats, kind)) : 0}
-                      bar={color}
-                    />
-                  </li>
+                    <span>
+                      <span className="block text-sm font-medium">{label}</span>
+                      <span className="block text-[11px] tabular-nums text-muted-foreground">
+                        {share === null ? "—" : `${Number(share.toFixed(1))}%`}
+                      </span>
+                    </span>
+                  </button>
+                </TableCell>
+                {kinds.map((kind, i) => (
+                  <TableCell
+                    key={kind}
+                    className={cn("text-right text-sm font-semibold tabular-nums", i === kinds.length - 1 && "pr-4")}
+                  >
+                    {renderValue(stat, kind, kind === "count" ? "h-4 w-10" : "h-4 w-16")}
+                  </TableCell>
                 ))}
-              </ul>
-            </Card>
-          )
-        })}
-      </div>
-      <p className="text-[11px] text-muted-foreground">
-        Delivered: orders marked delivered in this period, whenever they were placed. Everything else: orders placed in
-        this period, by current status.
-      </p>
-    </section>
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
+    </Card>
   )
 }
